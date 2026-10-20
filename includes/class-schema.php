@@ -126,6 +126,34 @@ class Schema {
 		$page_title       = SEO::get_title();
 		$page_description = SEO::get_description();
 
+		$terms = get_terms(
+			array(
+				'taxonomy'   => 'directory-category',
+				'hide_empty' => true,
+				'orderby'    => 'name',
+				'order'      => 'ASC',
+			)
+		);
+
+		$categories = array();
+
+		if ( ! is_wp_error( $terms ) ) {
+			foreach ( $terms as $term ) {
+				$term_url = get_term_link( $term );
+
+				if ( is_wp_error( $term_url ) ) {
+					continue;
+				}
+
+				$categories[] = array(
+					'@type'    => 'ListItem',
+					'position' => count( $categories ) + 1,
+					'name'     => $term->name,
+					'url'      => $term_url,
+				);
+			}
+		}
+
 		$schema = array(
 			'@context' => 'https://schema.org',
 			'@graph'   => array(
@@ -174,26 +202,7 @@ class Schema {
 						'Categorías del directorio',
 						'schema-markup-manager'
 					),
-					'itemListElement' => array(
-						array(
-							'@type'    => 'ListItem',
-							'position' => 1,
-							'name'     => 'Doctores',
-							'url'      => home_url( '/directorio/doctores/' ),
-						),
-						array(
-							'@type'    => 'ListItem',
-							'position' => 2,
-							'name'     => 'Restaurantes',
-							'url'      => home_url( '/directorio/restaurantes/' ),
-						),
-						array(
-							'@type'    => 'ListItem',
-							'position' => 3,
-							'name'     => 'Farmacias',
-							'url'      => home_url( '/directorio/farmacias/' ),
-						),
-					),
+					'itemListElement' => $categories,
 				),
 			),
 		);
