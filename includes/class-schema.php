@@ -31,27 +31,7 @@ class Schema {
 		$language         = SEO::get_language();
 		$page_title       = SEO::get_title();
 		$page_description = SEO::get_description();
-
-		$options    = get_option( 'schema_markup_manager_options', array() );
-		$place_name = isset( $options['place_name'] )
-						&& is_string( $options['place_name'] )
-						? $options['place_name']
-						: '';
-
-		$address_locality = isset( $options['place_address_locality'] )
-						&& is_string( $options['place_address_locality'] )
-						? $options['place_address_locality']
-						: '';
-
-		$address_region = isset( $options['place_address_region'] )
-						&& is_string( $options['place_address_region'] )
-						? $options['place_address_region']
-						: '';
-
-		$address_country = isset( $options['place_address_country'] )
-			&& is_string( $options['place_address_country'] )
-			? $options['place_address_country']
-			: '';
+		$address_details  = SEO::get_address_details();
 
 		$schema = array(
 			'@context' => 'https://schema.org',
@@ -84,12 +64,12 @@ class Schema {
 				array(
 					'@type'   => 'Place',
 					'@id'     => $url . '#place',
-					'name'    => $place_name,
+					'name'    => $address_details['place_name'],
 					'address' => array(
 						'@type'           => 'PostalAddress',
-						'addressLocality' => $address_locality,
-						'addressRegion'   => $address_region,
-						'addressCountry'  => $address_country,
+						'addressLocality' => $address_details['address_locality'],
+						'addressRegion'   => $address_details['address_region'],
+						'addressCountry'  => $address_details['address_country'],
 					),
 				),
 			),

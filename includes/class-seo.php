@@ -161,4 +161,45 @@ class SEO {
 
 		return '';
 	}
+
+	/**
+	 * Get the address details for the website.
+	 *
+	 * @return array
+	 */
+	public static function get_address_details() {
+
+		$options = get_option( 'schema_markup_manager_options', array() );
+
+		if ( ! is_array( $options ) ) {
+			return array();
+		}
+
+		$place_name = isset( $options['place_name'] )
+						&& is_string( $options['place_name'] )
+						? $options['place_name']
+						: '';
+
+		$address_locality = isset( $options['place_address_locality'] )
+						&& is_string( $options['place_address_locality'] )
+						? $options['place_address_locality']
+						: '';
+
+		$address_region = isset( $options['place_address_region'] )
+						&& is_string( $options['place_address_region'] )
+						? $options['place_address_region']
+						: '';
+
+		$address_country = isset( $options['place_address_country'] )
+			&& is_string( $options['place_address_country'] )
+			? $options['place_address_country']
+			: '';
+
+		return array(
+			'place_name'       => $place_name,
+			'address_locality' => $address_locality,
+			'address_region'   => $address_region,
+			'address_country'  => $address_country,
+		);
+	}
 }
