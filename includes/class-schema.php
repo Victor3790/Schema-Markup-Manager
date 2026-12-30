@@ -225,4 +225,171 @@ class Schema {
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		echo '<script type="application/ld+json">' . $json . '</script>' . "\n";
 	}
+
+
+	/**
+	 * Output JSON-LD on directory category archive pages.
+	 *
+	 * @return void
+	 */
+	public static function output_category_schema() {
+		if ( ! is_tax( 'directory-category' ) ) {
+			return;
+		}
+
+		$term = get_queried_object();
+
+		if ( ! $term instanceof \WP_Term ) {
+			return;
+		}
+
+		$url      = trailingslashit( SEO::get_url() );
+		$site_url = trailingslashit( SEO::get_site_url() );
+		$language = SEO::get_language();
+
+		$page_title       = SEO::get_title();
+		$page_description = SEO::get_description();
+
+		global $wp_query;
+
+		/*
+		* Map these keys to the actual post meta keys used by the plugin.
+		*/
+		$meta_keys = array(
+			'description'      => 'description',
+			'telephone'        => 'phone_number',
+			'email'            => 'email_address',
+			'website'          => 'website',
+			'street_address'   => 'street_address',
+			'address_locality' => 'address_locality',
+			'address_region'   => 'address_region',
+			'address_country'  => 'address_country',
+		);
+
+		$items = array();
+
+		if ( $wp_query instanceof \WP_Query ) {
+			foreach ( $wp_query->posts as $post ) {
+				if (
+					! $post instanceof \WP_Post
+					|| 'publish' !== $post->post_status
+				) {
+					continue;
+				}
+
+				$professional = array(
+					'@type' => get_field( 'ld+json_list_item_type', $term ),
+					'name'  => get_the_title( $post ),
+				);
+
+				/*
+				* Add optional properties only when they have values.
+				*/
+				$description = get_post_field(
+					'post_excerpt',
+					$post->ID
+				);
+
+				if ( is_string( $description ) && '' !== trim( $description ) ) {
+					$professional['description'] = wp_strip_all_tags(
+						$description
+					);
+				}
+
+				$telephone = get_post_meta(
+					$post->ID,
+					$meta_keys['telephone'],
+					true
+				);
+
+				if ( is_string( $telephone ) && '' !== trim( $telephone ) ) {
+					$professional['telephone'] = $telephone;
+				}
+
+				$email = get_post_meta(
+					$post->ID,
+					$meta_keys['email'],
+					true
+				);
+
+				if (
+					is_string( $email )
+					&& is_email( $email )
+				) {
+					$professional['email'] = $email;
+				}
+
+				$website = get_post_meta(
+					$post->ID,
+					$meta_keys['website'],
+					true
+				);
+
+				if (
+					is_string( $website )
+					&& '' !== trim( $website )
+				) {
+					$professional['url'] = esc_url_raw( $website );
+				}
+
+				$address = array(
+					'@type' => 'PostalAddress',
+				);
+
+				$items[] = array(
+					'@type'    => 'ListItem',
+					'position' => count( $items ) + 1,
+					'item'     => $professional,
+				);
+			}
+		}
+
+		$schema = array(
+			'@context' => 'https://schema.org',
+			'@graph'   => array(
+				array(
+					'@type'       => 'CollectionPage',
+					'@id'         => $url . '#webpage',
+					'url'         => $url,
+					'name'        => $page_title,
+					'description' => $page_description,
+					'isPartOf'    => array(
+						'@id' => $site_url . '#website',
+					),
+					'about'       => array(
+						'@id' => $site_url . '#place',
+					),
+					'mainEntity'  => array(
+						'@id' => $url . '#itemlist',
+					),
+					'inLanguage'  => $language,
+				),
+				array(
+					'@type'           => 'ItemList',
+					'@id'             => $url . '#itemlist',
+					'name'            => $page_title,
+					'numberOfItems'   => count( $items ),
+					'itemListElement' => $items,
+				),
+			),
+		);
+
+		$json = wp_json_encode(
+			$schema,
+			JSON_UNESCAPED_UNICODE
+			| JSON_UNESCAPED_SLASHES
+			| JSON_HEX_TAG
+			| JSON_HEX_AMP
+			| JSON_HEX_APOS
+			| JSON_HEX_QUOT
+		);
+
+		if ( false === $json ) {
+			return;
+		}
+
+		// JSON is encoded with HTML-safe flags for the script context.
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo '<script type="application/ld+json">' . $json . '</script>' . "\n";
+	}
 }

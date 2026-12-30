@@ -81,6 +81,8 @@ class Main {
 			Schema::output_home_schema();
 		} elseif ( is_page( 'directorio' ) ) {
 			Schema::output_directory_schema();
+		} elseif ( is_tax( 'directory-category' ) ) {
+			Schema::output_category_schema();
 		}
 	}
 }
