@@ -213,6 +213,9 @@ class Schema {
 	 * @return void
 	 */
 	public static function output_category_schema() {
+
+		$address_details = SEO::get_address_details();
+
 		if ( ! is_tax( 'directory-category' ) ) {
 			return;
 		}
@@ -236,14 +239,12 @@ class Schema {
 		* Map these keys to the actual post meta keys used by the plugin.
 		*/
 		$meta_keys = array(
-			'description'      => 'description',
-			'telephone'        => 'phone_number',
-			'email'            => 'email_address',
-			'website'          => 'website',
-			'street_address'   => 'street_address',
-			'address_locality' => 'address_locality',
-			'address_region'   => 'address_region',
-			'address_country'  => 'address_country',
+			'description'    => 'description',
+			'telephone'      => 'phone_number',
+			'email'          => 'email_address',
+			'website'        => 'website',
+			'street_address' => 'address',
+			'postal_code'    => 'postal_code',
 		);
 
 		$items = array();
@@ -309,11 +310,28 @@ class Schema {
 					is_string( $website )
 					&& '' !== trim( $website )
 				) {
-					$professional['url'] = esc_url_raw( $website );
+					$professional['sameAs'] = $website;
 				}
 
-				$address = array(
-					'@type' => 'PostalAddress',
+				$street = get_post_meta(
+					$post->ID,
+					$meta_keys['street_address'],
+					true
+				);
+
+				$postal_code = get_post_meta(
+					$post->ID,
+					$meta_keys['postal_code'],
+					true
+				);
+
+				$professional['address'] = array(
+					'@type'           => 'PostalAddress',
+					'streetAddress'   => $street . ', ' . $address_details['place_name'],
+					'addressLocality' => $address_details['address_locality'],
+					'addressRegion'   => $address_details['address_region'],
+					'postalCode'      => $postal_code,
+					'addressCountry'  => $address_details['address_country'],
 				);
 
 				$items[] = array(
